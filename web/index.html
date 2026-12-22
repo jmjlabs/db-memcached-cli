@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>db-memcached-cli — Ketama Consistent-Hashing Cluster Client | @jmjlabs</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <div class="eyebrow">@jmjlabs // Category 4 — Storage &amp; Infrastructure (Java 25 + TeaVM)</div>
+      <h1>db-memcached-cli</h1>
+      <p class="subtitle">Distributed Memcached CLI &amp; cluster router using RFC 1321 MD5 Ketama consistent hashing (160 virtual points/node), scatter-gather multi-key batching, and clockwise continuum failover in TeaVM Java.</p>
+    </div>
+    <div id="wasmStatus" class="runtime-badge">Booting TeaVM Java Runtime...</div>
+  </header>
+
+  <main class="grid-layout">
+    <section class="panel">
+      <div class="panel-title">
+        <span>Cluster Topology &amp; Client Script</span>
+        <span>480-Point Ketama Ring</span>
+      </div>
+
+      <div class="preset-bar">
+        <button type="button" data-preset="scatter">Scatter-Gather Multi-Gets</button>
+        <button type="button" data-preset="route">Inspect Ketama Continuum</button>
+        <button type="button" data-preset="cas">Cluster CAS Update</button>
+        <button type="button" data-preset="stats">Cluster-Wide Stats</button>
+      </div>
+
+      <div class="field-group">
+        <label for="failoverFlag">Clockwise Ring Failover Policy</label>
+        <select id="failoverFlag">
+          <option value="true" selected>Enabled (Route to Next Healthy Node on Continuum)</option>
+          <option value="false">Strict Primary Only (--no-failover)</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="cliScript">Memcached Cluster CLI Commands</label>
+        <textarea id="cliScript" style="min-height: 155px;">set tenant:kochi "edge-gateway-01"
+set tenant:mumbai "core-router-02"
+set tenant:chennai "transit-pop-03"
+set tenant:delhi "north-hub-04"
+gets tenant:kochi tenant:mumbai tenant:chennai tenant:delhi
+route tenant:kochi</textarea>
+      </div>
+
+      <div class="preset-bar">
+        <button id="runBtn" type="button" class="btn-primary">Execute Across Ketama Ring</button>
+        <button id="resetBtn" type="button">Reset 3-Node Cluster</button>
+      </div>
+
+      <table class="status-table">
+        <thead>
+          <tr>
+            <th>Cluster Node</th>
+            <th>Health</th>
+            <th>Stored Keys</th>
+            <th>Fault Control</th>
+          </tr>
+        </thead>
+        <tbody id="nodesBody"></tbody>
+      </table>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>Scatter-Gather &amp; Ring Routing Trace</span>
+        <span id="ringBadge">480 VNodes</span>
+      </div>
+
+      <div id="terminalOut" class="terminal-box">Waiting for TeaVM AOT Java runtime...</div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Ring Continuum</div>
+          <div id="mPoints" class="metric-val">480</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">3-&gt;2 Node Remap</div>
+          <div id="mRemap" class="metric-val">—</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Jinto Josan — Independent Solution Architect &amp; Systems Engineer</span>
+    <span><a href="https://github.com/jmjlabs/db-memcached-cli">github.com/jmjlabs/db-memcached-cli</a> &middot; <a href="https://jinto-josan.github.io">jinto-josan.github.io</a></span>
+  </footer>
+
+  <script src="./teavm.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
