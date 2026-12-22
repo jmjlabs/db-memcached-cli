@@ -110,7 +110,7 @@ public final class ClusterClient {
 
     public CommandTrace counter(boolean incr, String key, long delta) {
         String verb = incr ? "incr" : "decr";
-        byte[] frame = (verb + " " + key + " " + Long.toUnsignedString(delta) + "\r\n").getBytes(StandardCharsets.UTF_8);
+        byte[] frame = (verb + " " + key + " " + toUnsignedString(delta) + "\r\n").getBytes(StandardCharsets.UTF_8);
         return sendKeyRouted(verb + " " + key, key, frame);
     }
 
@@ -151,7 +151,7 @@ public final class ClusterClient {
                 if (toks.size() != 6) {
                     throw new ClientException("usage: cas <key> <flags> <exptime> <cas_token> <value>");
                 }
-                CommandTrace ct = store("cas", toks.get(1), Long.parseLong(toks.get(2)), Long.parseLong(toks.get(3)), toks.get(5), Long.parseUnsignedLong(toks.get(4)));
+                CommandTrace ct = store("cas", toks.get(1), Long.parseLong(toks.get(2)), Long.parseLong(toks.get(3)), toks.get(5), parseUnsignedLong(toks.get(4)));
                 yield "[" + ct.routedNode() + " @ 0x" + Long.toHexString(ct.keyHash()) + "] " + ct.wireResponse().trim();
             }
             case "get", "gets" -> {
@@ -186,7 +186,7 @@ public final class ClusterClient {
                 if (toks.size() < 2) {
                     throw new ClientException("usage: " + cmd + " <key> [delta]");
                 }
-                long delta = toks.size() >= 3 ? Long.parseUnsignedLong(toks.get(2)) : 1L;
+                long delta = toks.size() >= 3 ? parseUnsignedLong(toks.get(2)) : 1L;
                 CommandTrace ct = counter("incr".equals(cmd), toks.get(1), delta);
                 yield "[" + ct.routedNode() + "] " + ct.wireResponse().trim();
             }
@@ -241,9 +241,9 @@ public final class ClusterClient {
             }
             String[] parts = header.split("\\s+");
             String key = parts[1];
-            long flags = Long.parseUnsignedLong(parts[2]);
+            long flags = parseUnsignedLong(parts[2]);
             int byteLen = Integer.parseInt(parts[3]);
-            Long cas = parts.length >= 5 ? Long.parseUnsignedLong(parts[4]) : null;
+            Long cas = parts.length >= 5 ? parseUnsignedLong(parts[4]) : null;
 
             // Slice exact UTF-8 byte count from remaining string
             byte[] remBytes = raw.substring(pos).getBytes(StandardCharsets.UTF_8);
@@ -294,5 +294,45 @@ public final class ClusterClient {
             out.add(cur.toString());
         }
         return out;
+    }
+
+    private static int compareUnsigned(long x, long y) {
+        return Long.compare(x ^ Long.MIN_VALUE, y ^ Long.MIN_VALUE);
+    }
+
+    private static long parseUnsignedLong(String s) {
+        if (s == null || s.isEmpty()) {
+            throw new NumberFormatException("empty string");
+        }
+        int start = 0;
+        if (s.charAt(0) == '+') {
+            start = 1;
+            if (start == s.length()) {
+                throw new NumberFormatException(s);
+            }
+        }
+        long val = 0L;
+        for (int i = start; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') {
+                throw new NumberFormatException(s);
+            }
+            int digit = c - '0';
+            if (compareUnsigned(val, 1844674407370955161L) > 0
+                    || (val == 1844674407370955161L && digit > 5)) {
+                throw new NumberFormatException("overflow: " + s);
+            }
+            val = val * 10L + digit;
+        }
+        return val;
+    }
+
+    private static String toUnsignedString(long x) {
+        if (x >= 0L) {
+            return Long.toString(x);
+        }
+        long quotient = (x >>> 1) / 5L;
+        long rem = x - quotient * 10L;
+        return Long.toString(quotient) + Long.toString(rem);
     }
 }
